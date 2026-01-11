@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { NAV_ITEMS } from '@/constants';
+import { WalletButton } from './Wallet';
 
 export const Header = () => {
   return (
@@ -33,15 +34,7 @@ export const Header = () => {
           </Link>
         </nav>
 
-        <button className="relative group overflow-hidden pl-4 pr-6 py-2 bg-[#0F1016] border border-white/10 hover:border-[#CCFF00] transition-all duration-300 flex items-center gap-3">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-gray-600 group-hover:bg-[#CCFF00] transition-colors"></div>
-          <div className="flex flex-col gap-[2px]">
-            {[1, 2, 3].map(i => <div key={i} className="w-1 h-1 bg-gray-500 rounded-full"></div>)}
-          </div>
-          <span className="font-mono text-xs font-bold text-gray-300 group-hover:text-[#CCFF00] uppercase tracking-wide">
-            Connect Hardware
-          </span>
-        </button>
+        <WalletButton />
       </div>
     </header>
   );

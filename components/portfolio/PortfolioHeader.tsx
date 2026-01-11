@@ -9,9 +9,6 @@ const Icons = {
 export default function PortfolioHeader() {
   return (
     <div className="glass-panel p-6 mb-12 flex flex-col md:flex-row items-center justify-between gap-8 border border-white/5 relative overflow-hidden">
-      <div className="absolute top-0 right-0 p-2">
-        <Icons.Shield className="w-16 h-16 text-[#4CA2FF]/10" />
-      </div>
       
       <div className="flex items-center gap-6 z-10">
         {/* Hexagon Avatar */}
