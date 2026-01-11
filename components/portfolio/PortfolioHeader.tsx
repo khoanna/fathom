@@ -15,7 +15,7 @@ export default function PortfolioHeader() {
         <div className="w-24 h-24 relative flex items-center justify-center">
           <svg viewBox="0 0 100 100" className="w-full h-full text-[#4CA2FF] drop-shadow-[0_0_10px_rgba(76,162,255,0.3)]">
             <path d="M50 0 L93.3 25 L93.3 75 L50 100 L6.7 75 L6.7 25 Z" fill="none" stroke="currentColor" strokeWidth="2" />
-            <image href="https://api.dicebear.com/7.x/pixel-art/svg?seed=dorksense" x="15" y="15" width="70" height="70" clipPath="polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" />
+            <image href="https://api.dicebear.com/7.x/pixel-art/svg?seed=FATHOM" x="15" y="15" width="70" height="70" clipPath="polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" />
           </svg>
         </div>
         

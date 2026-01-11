@@ -14,8 +14,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DORKSENSE - Sealed Prediction Markets",
+  title: "FATHOM - Sealed Prediction Markets",
   description: "The first Sui-native sealed prediction market. Positions encrypted on Walrus until settlement.",
+  icons: {
+    icon: "/Logo.png",
+    apple: "/Logo.png",
+  },
 };
 
 export default function RootLayout({
