@@ -25,7 +25,7 @@ export const OperativeManualSection: React.FC<OperativeManualSectionProps> = ({
           <div className="w-3 h-3 rounded-full bg-red-500"></div>
           <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
           <div className="w-3 h-3 rounded-full bg-green-500"></div>
-          <span className="ml-4 text-gray-500 text-xs">user@FATHOM:~</span>
+          <span className="ml-4 text-gray-500 text-xs">user@Oyster:~</span>
         </div>
 
         <div className="p-6 space-y-4 min-h-[300px]">

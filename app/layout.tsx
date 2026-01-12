@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FATHOM - Sealed Prediction Markets",
+  title: "Oyster - Sealed Prediction Markets",
   description: "The first Sui-native sealed prediction market. Positions encrypted on Walrus until settlement.",
   icons: {
     icon: "/Logo.png",

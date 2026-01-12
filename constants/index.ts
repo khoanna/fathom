@@ -68,7 +68,7 @@ export const FAQ_DATA = [
   { 
     id: 'faq1', 
     cmd: 'run protocol_check --why-sealed', 
-    answer: "INITIATING SEQUENCE... FATHOM prevents 'front-running' by encrypting your position metadata. The market only sees liquidity volume, not directional bias." 
+    answer: "INITIATING SEQUENCE... Oyster prevents 'front-running' by encrypting your position metadata. The market only sees liquidity volume, not directional bias." 
   },
   { 
     id: 'faq2', 

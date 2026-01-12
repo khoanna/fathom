@@ -11,12 +11,12 @@ export const Header = () => {
           <div className="w-10 h-10 relative group-hover:scale-110 transition-transform duration-300">
             <img 
               src="/Logo.png" 
-              alt="Fathom Logo" 
+              alt="Oyster Logo" 
               className="w-full h-full object-contain drop-shadow-[0_0_10px_rgba(76,162,255,0.5)] group-hover:drop-shadow-[0_0_15px_rgba(76,162,255,0.8)] transition-all"
             />
           </div>
           <span className="font-mono font-bold tracking-[0.2em] text-lg text-white group-hover:text-[#4CA2FF] transition-colors">
-            FATHOM
+            OYSTER
           </span>
         </Link>
 

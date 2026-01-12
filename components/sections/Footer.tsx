@@ -31,8 +31,8 @@ export const Footer: React.FC<FooterProps> = ({ canvasRef }) => {
         </div>
 
         <p className="mt-16 text-gray-600 text-xs font-mono">
-          FATHOM PROTOCOL © 2024. ALL RIGHTS RESERVED.<br />
-          BUILT ON SUI. SECURED BY WALRUS.
+          OYSTER PROTOCOL © 2024. ALL RIGHTS RESERVED.<br />
+          BUILT ON SUI. 
         </p>
       </div>
     </footer>

@@ -1,4 +1,13 @@
+'use client';
+
 import React from 'react';
+import dynamic from 'next/dynamic';
+
+// Dynamically import the 3D scene to avoid SSR issues
+const OysterScene = dynamic(
+  () => import('../models/OysterScene').then((mod) => mod.OysterScene),
+  { ssr: false }
+);
 
 interface HeroSectionProps {
   scrambledText: string;
@@ -11,7 +20,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ scrambledText }) => {
         ID: 0x4a...9f2
       </div>
 
-      <div className="flex flex-col items-start max-w-4xl">
+      <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+        {/* Left side - Content */}
+        <div className="flex flex-col items-start flex-1 max-w-2xl">
         <div className="flex items-center gap-3 mb-6">
           <span className="w-2 h-2 bg-[#CCFF00] rounded-full animate-pulse"></span>
           <span className="font-mono text-[#CCFF00] text-xs uppercase tracking-widest">
@@ -36,6 +47,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ scrambledText }) => {
           <button className="px-8 py-4 border border-white/20 text-white font-mono uppercase tracking-wider hover:bg-white/5 transition-all skew-x-[-10deg]">
             <span className="block skew-x-[10deg]">Read Whitepaper</span>
           </button>
+        </div>
+        </div>
+
+        {/* Right side - 3D Oyster Model */}
+        <div className="flex-1 w-full h-[500px] lg:h-[600px] relative">
+          <div className="absolute inset-0 bg-gradient-to-br from-[#4CA2FF]/10 to-[#CCFF00]/10 rounded-lg blur-3xl"></div>
+          <div className="relative w-full h-full">
+            <OysterScene />
+          </div>
         </div>
       </div>
     </section>
