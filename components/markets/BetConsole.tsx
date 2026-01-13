@@ -238,17 +238,7 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
           </div>
         </div>
 
-        {/* Summary */}
-        <div className="border border-white/5 bg-white/5 p-4 rounded font-mono text-xs space-y-2">
-          <div className="flex justify-between">
-            <span className="text-gray-400">PROTOCOL FEE</span>
-            <span className="text-white">0.1%</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-400">EST. GAS</span>
-            <span className="text-white">0.002 SUI</span>
-          </div>
-        </div>
+
 
         {/* The COMMIT Button (Masterpiece) */}
         <button 

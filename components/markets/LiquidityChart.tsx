@@ -18,6 +18,7 @@ interface DataPoint {
   whale: boolean;
   time: string;
   hash: string;
+  timestamp: number;
 }
 
 interface LiquidityChartProps {
@@ -27,7 +28,7 @@ interface LiquidityChartProps {
 export const LiquidityChart: React.FC<LiquidityChartProps> = ({ bets = [] }) => {
   const [hoverData, setHoverData] = useState<any>(null);
   const [data, setData] = useState<DataPoint[]>([]);
-  const [timeRange, setTimeRange] = useState<'1H' | '1D' | '1W' | 'ALL'>('ALL');
+  const [timeRange, setTimeRange] = useState<'1H' | '1D' | '1W'>('1H');
   const chartRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -52,7 +53,8 @@ export const LiquidityChart: React.FC<LiquidityChartProps> = ({ bets = [] }) => 
         val: 0,
         whale: false,
         time: 'Start',
-        hash: '0x0000'
+        hash: '0x0000',
+        timestamp: Date.now()
       }]);
       return;
     }
@@ -129,11 +131,6 @@ export const LiquidityChart: React.FC<LiquidityChartProps> = ({ bets = [] }) => 
   if (timeRange === '1H') startTime = now - 60 * 60 * 1000;
   else if (timeRange === '1D') startTime = now - 24 * 60 * 60 * 1000;
   else if (timeRange === '1W') startTime = now - 7 * 24 * 60 * 60 * 1000;
-  else {
-      // For ALL, start time is the first bet's time
-      const firstTimestamp = data[0]?.timestamp || now;
-      startTime = firstTimestamp;
-  }
   
   const timeWindow = now - startTime;
   // Safety check to avoid divide by zero if timeWindow is 0 (unlikely with filters)
@@ -208,9 +205,8 @@ export const LiquidityChart: React.FC<LiquidityChartProps> = ({ bets = [] }) => 
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setHoverData(null)}
     >
-      {/* Time Range Selector */}
       <div className="absolute top-4 right-4 flex gap-1 z-30 pointer-events-auto">
-        {(['1H', '1D', '1W', 'ALL'] as const).map((range) => (
+        {(['1H', '1D', '1W'] as const).map((range) => (
             <button
                 key={range}
                 onClick={(e) => { e.stopPropagation(); setTimeRange(range); }}
