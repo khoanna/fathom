@@ -8,7 +8,7 @@ import { Footer } from '@/components/sections/Footer';
 import { LiquidityChart } from '@/components/markets/LiquidityChart';
 import { BetConsole } from '@/components/markets/BetConsole';
 import { MarketTabs } from '@/components/markets/MarketTabs';
-import { useMarket, Market } from '@/hooks/useMarket';
+import { useMarket, Market, Bet } from '@/hooks/useMarket';
 
 const Icons = {
   Activity: ({ className }: { className?: string }) => (
@@ -22,15 +22,20 @@ export default function MarketDetailPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const marketId = decodeURIComponent(id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { fetchSingleMarket } = useMarket();
+  const { fetchSingleMarket, fetchMarketBets } = useMarket();
   const [market, setMarket] = useState<Market | null>(null);
+  const [bets, setBets] = useState<Bet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadMarket = async () => {
       setIsLoading(true);
-      const data = await fetchSingleMarket(marketId);
-      setMarket(data);
+      const [marketData, betsData] = await Promise.all([
+        fetchSingleMarket(marketId),
+        fetchMarketBets(marketId)
+      ]);
+      setMarket(marketData);
+      setBets(betsData);
       setIsLoading(false);
     };
     loadMarket();
@@ -109,16 +114,30 @@ export default function MarketDetailPage({ params }: { params: Promise<{ id: str
                 </div>
               </div>
               
-              <LiquidityChart />
+              <LiquidityChart bets={bets} />
             </div>
 
             {/* 3. Intel Tabs */}
-            <MarketTabs />
+            <MarketTabs market={market} bets={bets} />
           </div>
 
           {/* RIGHT COLUMN: THE ENCRYPTION CONSOLE (1/3) */}
           <div className="lg:col-span-1 relative z-50">
-            <BetConsole marketId={market.id} options={market.options} />
+            <BetConsole 
+                marketId={market.id} 
+                options={market.options} 
+                deadline={market.deadline}
+                onBetPlaced={() => {
+                    // Slight delay to ensure indexer catches up, or use optimistic updates?
+                    // Better to wait a bit or just trigger refetch.
+                    // For now, simple refetch.
+                    setIsLoading(true);
+                    fetchMarketBets(marketId).then(data => {
+                        setBets(data);
+                        setIsLoading(false);
+                    });
+                }}
+            />
           </div>
         </div>
         )}

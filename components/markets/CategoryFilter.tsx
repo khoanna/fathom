@@ -12,7 +12,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
   onCategoryChange 
 }) => {
   return (
-    <div className="flex items-center justify-center gap-2 overflow-x-auto p-4 scrollbar-thin">
+    <div className="flex items-center justify-start gap-2 overflow-x-auto p-4 scrollbar-thin w-full">
       {categories.map(cat => (
         <button 
           key={cat}

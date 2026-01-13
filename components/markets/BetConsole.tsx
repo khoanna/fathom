@@ -14,9 +14,11 @@ const Icons = {
 interface BetConsoleProps {
   marketId?: string;
   options?: string[];
+  deadline?: number;
+  onBetPlaced?: () => void;
 }
 
-export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YES', 'NO'] }) => {
+export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YES', 'NO'], deadline, onBetPlaced }) => {
   const [betSide, setBetSide] = useState<string>(options[0]);
   const [betAmount, setBetAmount] = useState('');
   const [betStatus, setBetStatus] = useState<'IDLE' | 'ENCRYPTING' | 'SUBMITTING' | 'CONFIRMED' | 'ERROR'>('IDLE');
@@ -29,6 +31,8 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
   const { mutate: signAndExecute } = useSignAndExecuteTransaction();
   const client = useSuiClient();
   const currentAccount = useCurrentAccount();
+
+  const isExpired = deadline ? Date.now() > deadline : false;
 
   // Fetch user's SUI balance
   const fetchBalance = async () => {
@@ -60,6 +64,8 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
 
   // Handle amount input with validation
   const handleAmountChange = (value: string) => {
+    if (isExpired) return;
+
     // Remove any non-numeric characters except decimal point
     let sanitized = value.replace(/[^0-9.]/g, '');
     
@@ -86,6 +92,8 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
   };
 
   const handleCommit = async () => {
+    if (isExpired) return;
+    
     if (!betAmount || !marketId || !currentAccount) {
       setErrorMessage('Missing required data');
       setBetStatus('ERROR');
@@ -146,6 +154,7 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
               }, 5000);
               
               resolve(result);
+              if (onBetPlaced) onBetPlaced();
             },
             onError: (error) => {
               console.error('Failed to place prediction:', error);
@@ -178,10 +187,12 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
   return (
     <div className="sticky top-28 glass-panel border border-[#4CA2FF]/20 shadow-[0_0_50px_rgba(76,162,255,0.1)] p-0 overflow-hidden flex flex-col">
       {/* Status Bar */}
-      <div className="bg-[#0F1016] border-b border-white/10 p-3 flex justify-between items-center">
+      <div className={`border-b border-white/10 p-3 flex justify-between items-center ${isExpired ? 'bg-red-900/20' : 'bg-[#0F1016]'}`}>
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-[#CCFF00] rounded-full animate-pulse"></div>
-          <span className="font-mono text-xs font-bold text-[#CCFF00] tracking-widest">ACTIVE</span>
+          <div className={`w-2 h-2 rounded-full ${isExpired ? 'bg-red-500' : 'bg-[#CCFF00] animate-pulse'}`}></div>
+          <span className={`font-mono text-xs font-bold tracking-widest ${isExpired ? 'text-red-500' : 'text-[#CCFF00]'}`}>
+            {isExpired ? 'CLOSED' : 'ACTIVE'}
+          </span>
         </div>
         <div className="font-mono text-[10px] text-gray-500">SECURE_CHANNEL_ESTABLISHED</div>
       </div>
@@ -190,7 +201,7 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
         {/* Outcome Selector (Dynamic Options) */}
         <div className="space-y-3">
           <label className="font-mono text-xs text-gray-400 uppercase tracking-wider">Select Outcome</label>
-          <div className={`grid gap-2 bg-black/40 p-1 rounded-lg border border-white/10`} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+          <div className={`grid gap-2 bg-black/40 p-1 rounded-lg border border-white/10 ${isExpired ? 'opacity-50 pointer-events-none' : ''}`} style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
             {options.map((option) => (
               <button 
                 key={option}
@@ -210,7 +221,7 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
         {/* Amount Input */}
         <div className="space-y-3">
           <label className="font-mono text-xs text-gray-400 uppercase tracking-wider">Commit Amount (SUI)</label>
-          <div className="relative">
+          <div className={`relative ${isExpired ? 'opacity-50' : ''}`}>
             <input 
               type="text" 
               value={betAmount}
@@ -218,8 +229,8 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
               placeholder="0.00"
               min="0"
               max={balance}
-              className="w-full bg-black/40 border border-white/20 p-4 font-mono text-2xl text-white outline-none focus:border-[#4CA2FF] transition-colors"
-              disabled={betStatus === 'ENCRYPTING' || betStatus === 'SUBMITTING'}
+              className="w-full bg-black/40 border border-white/20 p-4 font-mono text-2xl text-white outline-none focus:border-[#4CA2FF] transition-colors disabled:cursor-not-allowed"
+              disabled={betStatus === 'ENCRYPTING' || betStatus === 'SUBMITTING' || isExpired}
             />
             <div className="absolute right-4 top-1/2 -translate-y-1/2 font-mono text-xs text-gray-500">
               BALANCE: {isLoadingBalance ? '...' : Math.floor(balance * 100) / 100}
@@ -242,15 +253,22 @@ export const BetConsole: React.FC<BetConsoleProps> = ({ marketId, options = ['YE
         {/* The COMMIT Button (Masterpiece) */}
         <button 
           onClick={handleCommit}
-          disabled={betStatus !== 'IDLE' || !betAmount}
-          className="w-full relative h-16 bg-[#0F1016] border border-[#4CA2FF] overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={betStatus !== 'IDLE' || !betAmount || isExpired}
+          className={`w-full relative h-16 bg-[#0F1016] border overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed ${isExpired ? 'border-gray-700' : 'border-[#4CA2FF]'}`}
         >
           {/* Idle State */}
-          {betStatus === 'IDLE' && (
+          {betStatus === 'IDLE' && !isExpired && (
             <div className="absolute inset-0 flex items-center justify-center gap-3 group-hover:bg-[#4CA2FF] group-hover:text-black transition-colors duration-300">
               <Icons.Lock />
               <span className="font-mono font-bold tracking-widest">ENCRYPT & SEAL POSITION</span>
             </div>
+          )}
+
+          {/* Expired State */}
+          {isExpired && (
+             <div className="absolute inset-0 flex items-center justify-center gap-3 bg-gray-900">
+               <span className="font-mono font-bold tracking-widest text-gray-500">MARKET CLOSED</span>
+             </div>
           )}
 
           {/* Encrypting Animation */}

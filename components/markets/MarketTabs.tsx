@@ -2,37 +2,25 @@
 
 import React, { useState, useEffect } from 'react';
 
-type TabType = 'BRIEFING' | 'CHAIN DATA' | 'ORACLE VERIFY';
+import { Market, Bet } from '@/hooks/useMarket';
 
-interface ChainDataItem {
-  id: number;
-  time: string;
-  wallet: string;
-  payload: string;
+type TabType = 'BRIEFING' | 'CHAIN DATA';
+
+interface MarketTabsProps {
+  market?: Market | null;
+  bets?: Bet[];
 }
 
-export const MarketTabs: React.FC = () => {
+export const MarketTabs: React.FC<MarketTabsProps> = ({ market, bets = [] }) => {
   const [activeTab, setActiveTab] = useState<TabType>('BRIEFING');
-  const [chainData, setChainData] = useState<ChainDataItem[]>([]);
-
-  useEffect(() => {
-    // Generate chain data on client side only to avoid hydration mismatch
-    const items = [...Array(5)].map((_, i) => ({
-      id: i,
-      time: new Date().toLocaleTimeString(),
-      wallet: `0x${Math.floor(Math.random()*16777215).toString(16).substring(0,4)}`,
-      payload: Math.random().toString(36).substring(7),
-    }));
-    setChainData(items);
-  }, []);
 
   return (
     <div className="glass-panel min-h-[300px] flex flex-col">
       <div className="flex border-b border-white/10">
-        {['BRIEFING', 'CHAIN DATA', 'ORACLE VERIFY'].map((tab) => (
+        {(['BRIEFING', 'CHAIN DATA'] as TabType[]).map((tab) => (
           <button
             key={tab}
-            onClick={() => setActiveTab(tab as TabType)}
+            onClick={() => setActiveTab(tab)}
             className={`px-6 py-4 font-mono text-xs font-bold transition-all border-r border-white/10 relative ${activeTab === tab ? 'text-[#4CA2FF] bg-[#4CA2FF]/5' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}
           >
             {activeTab === tab && <div className="absolute top-0 left-0 w-full h-[2px] bg-[#4CA2FF]"></div>}
@@ -44,45 +32,41 @@ export const MarketTabs: React.FC = () => {
       <div className="p-6">
         {activeTab === 'BRIEFING' && (
           <div className="prose prose-invert max-w-none font-mono text-sm text-gray-400">
-            <p>MARKET ID: 0x4a29...9f21</p>
+            <p>MARKET ID: <span className="text-white bg-white/10 px-1 rounded break-all">{market?.id}</span></p>
             <p className="mt-4">
-              <strong className="text-white">RESOLUTION CRITERIA:</strong><br/>
-              This market will resolve to "YES" if the Pyth Network price feed for BTC/USD reports a price strictly greater than $100,000.00 at the settlement time.
+              <strong className="text-white">MARKET INFO:</strong><br/>
+              {market?.title}
             </p>
             <ul className="list-disc pl-5 mt-4 space-y-2">
-              <li>Settlement Time: Jan 1, 2026, 00:00 UTC.</li>
-              <li>Oracle Provider: Pyth Network (On-chain push).</li>
-              <li>Dispute Period: 24 Hours post-settlement.</li>
+              <li>Deadline: <span className="text-white">{market?.deadline ? new Date(market.deadline).toLocaleString() : 'Loading...'}</span></li>
+              <li>Status: <span className={market?.status === 'LIVE' ? 'text-green-500' : 'text-gray-400'}>{market?.status}</span></li>
+              <li>Contract: On-Chain Prediction Market (Mysten)</li>
             </ul>
           </div>
         )}
         {activeTab === 'CHAIN DATA' && (
           <div className="space-y-3 font-mono text-xs">
-            {chainData.map((item) => (
-              <div key={item.id} className="flex items-center justify-between border-b border-white/5 pb-2">
-                <div className="flex items-center gap-3">
-                  <span className="text-gray-600">[{item.time}]</span>
-                  <span className="text-[#4CA2FF]">Agent {item.wallet}...</span>
+            {bets.length === 0 ? (
+                 <div className="text-center text-gray-500 py-8">No predictions placed yet.</div>
+            ) : (
+                bets.map((bet) => (
+                <div key={bet.id} className="flex items-center justify-between border-b border-white/5 pb-2">
+                    <div className="flex items-center gap-3">
+                    <span className="text-gray-600">[{new Date(bet.timestamp).toLocaleTimeString()}]</span>
+                    <span className="text-[#4CA2FF]">{(bet.sender).substring(0, 6)}...{(bet.sender).substring(bet.sender.length - 4)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                    <span className="text-gray-500">committed</span>
+                    <span className="bg-white/10 px-2 py-0.5 rounded text-gray-300">
+                        {(Number(bet.amount) / 1_000_000_000).toFixed(2)} SUI
+                    </span>
+                    <span className="text-[10px] text-gray-600 truncate max-w-[100px]" title={bet.encryptedPayload}>
+                        [{bet.encryptedPayload.substring(0, 10)}...]
+                    </span>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-gray-500">committed</span>
-                  <span className="bg-white/10 px-2 py-0.5 rounded text-gray-300">
-                    [Encrypted Payload: {item.payload}]
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {activeTab === 'ORACLE VERIFY' && (
-          <div className="bg-black p-4 rounded border border-gray-800 font-mono text-xs text-green-500/80 h-full overflow-hidden">
-            {`> connecting to pyth_network_v2...`} <br/>
-            {`> stream established (wss://pyth.network/btc-usd)`} <br/>
-            {`> fetching historical_volatility... OK`} <br/>
-            {`> latest_price: $96,420.69`} <br/>
-            {`> confidence: ± $50.00`} <br/>
-            {`> last_update: ${new Date().toISOString()}`} <br/>
-            <span className="animate-pulse">_</span>
+                ))
+            )}
           </div>
         )}
       </div>

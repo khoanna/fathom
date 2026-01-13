@@ -48,14 +48,25 @@ const MarketsPage = () => {
   }, []);
 
   // Filter and search markets
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'LIVE' | 'SETTLED'>('ALL');
+  const [displayCount, setDisplayCount] = useState(12);
+
+  // Filter and search markets
   const filteredMarkets = useMemo(() => {
     return markets.filter(market => {
       const matchesSearch = market.title.toLowerCase().includes(searchQuery.toLowerCase());
-      // Simple category matching - you can enhance this based on tags
       const matchesCategory = activeCategory === "ALL" || market.title.toLowerCase().includes(activeCategory.toLowerCase());
-      return matchesSearch && matchesCategory;
+      
+      let matchesStatus = true;
+      if (statusFilter === 'LIVE') matchesStatus = market.status === 'LIVE' || market.status === 'AWAITING_SETTLEMENT';
+      if (statusFilter === 'SETTLED') matchesStatus = market.status === 'SETTLED';
+
+      return matchesSearch && matchesCategory && matchesStatus;
     });
-  }, [markets, searchQuery, activeCategory]);
+  }, [markets, searchQuery, activeCategory, statusFilter]);
+  
+  const visibleMarkets = filteredMarkets.slice(0, displayCount);
+  const hasMore = displayCount < filteredMarkets.length;
 
   return (
     <main className="relative z-10 pt-24 pb-20 px-0 mx-auto min-h-screen">
@@ -66,18 +77,41 @@ const MarketsPage = () => {
             
             {/* Control Bar */}
             <div className="sticky top-24 z-30 mb-8 glass-panel p-4 flex flex-wrap gap-4 items-center justify-between border-b border-[#4CA2FF]/30 backdrop-blur-xl">
-              <SearchBar value={searchQuery} onChange={setSearchQuery} />
+              <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
+                  <SearchBar value={searchQuery} onChange={setSearchQuery} />
+                  
+                  {/* Status Filter */}
+                  <div className="flex items-center gap-1 bg-black/40 p-1 rounded-lg border border-white/5">
+                      {(['ALL', 'LIVE', 'SETTLED'] as const).map(status => (
+                          <button
+                              key={status}
+                              onClick={() => setStatusFilter(status)}
+                              className={`px-3 py-1.5 text-xs font-mono font-bold rounded transition-all ${
+                                  statusFilter === status 
+                                  ? 'bg-[#4CA2FF] text-black shadow-[0_0_10px_rgba(76,162,255,0.4)]' 
+                                  : 'text-gray-400 hover:text-white hover:bg-white/5'
+                              }`}
+                          >
+                              {status}
+                          </button>
+                      ))}
+                  </div>
+              </div>
               
-              <CategoryFilter 
-                categories={CATEGORIES}
-                activeCategory={activeCategory}
-                onCategoryChange={setActiveCategory}
-              />
+              <div className="flex gap-4 items-center justify-between w-full overflow-hidden">
+                  <div className="overflow-hidden max-w-[200px] md:max-w-[400px] lg:max-w-[800px]">
+                    <CategoryFilter 
+                        categories={CATEGORIES}
+                        activeCategory={activeCategory}
+                        onCategoryChange={setActiveCategory}
+                    />
+                  </div>
 
-              <ViewModeSelector 
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-              />
+                  <ViewModeSelector 
+                    viewMode={viewMode}
+                    onViewModeChange={setViewMode}
+                  />
+              </div>
             </div>
 
             {/* Markets Grid */}
@@ -91,7 +125,7 @@ const MarketsPage = () => {
                     <p className="text-gray-500 font-mono text-sm">[ SCANNING BLOCKCHAIN... ]</p>
                   </div>
                 </div>
-              ) : filteredMarkets.length === 0 ? (
+              ) : visibleMarkets.length === 0 ? (
                 <div className="flex items-center justify-center py-20">
                   <div className="text-center space-y-4 glass-panel p-8 border border-white/10">
                     <p className="text-gray-500 font-mono text-sm">[ NO MARKETS FOUND ]</p>
@@ -100,9 +134,9 @@ const MarketsPage = () => {
                 </div>
               ) : (
                 <div className={`grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
-                  {filteredMarkets.map((market, index) => (
+                  {visibleMarkets.map((market, index) => (
                     <Link key={market.id} href={`/markets/${encodeURIComponent(market.id)}`}>
-                      <div className="glass-panel p-6 hover:border-[#4CA2FF] transition-all duration-300 cursor-pointer group">
+                      <div className="glass-panel p-6 hover:border-[#4CA2FF] transition-all duration-300 cursor-pointer group h-full flex flex-col">
                         <div className="flex items-start justify-between mb-4">
                           <div className="flex-1">
                             <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#4CA2FF] transition-colors line-clamp-2 min-h-[3.5rem]">
@@ -124,15 +158,17 @@ const MarketsPage = () => {
                             {market.status}
                           </div>
                         </div>
-                        <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                          <span className="text-gray-500 text-xs font-mono">LIQUIDITY</span>
-                          <span className="text-[#4CA2FF] font-mono font-bold">{market.volume}</span>
-                        </div>
-                        <div className="flex items-center justify-between pt-2">
-                          <span className="text-gray-500 text-xs font-mono">DEADLINE</span>
-                          <span className="text-[#CCFF00] font-mono font-bold text-sm">
-                            {market.status === 'LIVE' ? calculateCountdown(market.deadline) : market.status}
-                          </span>
+                        <div className="mt-auto">
+                            <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                              <span className="text-gray-500 text-xs font-mono">LIQUIDITY</span>
+                              <span className="text-[#4CA2FF] font-mono font-bold">{market.volume}</span>
+                            </div>
+                            <div className="flex items-center justify-between pt-2">
+                              <span className="text-gray-500 text-xs font-mono">DEADLINE</span>
+                              <span className="text-[#CCFF00] font-mono font-bold text-sm">
+                                {market.status === 'LIVE' ? calculateCountdown(market.deadline) : market.status}
+                              </span>
+                            </div>
                         </div>
                       </div>
                     </Link>
@@ -141,17 +177,21 @@ const MarketsPage = () => {
               )}
             </div>
             
-            <LoadMoreButton 
-              isLoading={isLoadingMore}
-              onClick={() => {
-                setIsLoadingMore(true);
-                // Simulate loading
-                setTimeout(() => setIsLoadingMore(false), 2000);
-              }}
-            />
+            {hasMore && (
+                <LoadMoreButton 
+                  isLoading={isLoadingMore}
+                  onClick={() => {
+                    setIsLoadingMore(true);
+                    setTimeout(() => {
+                        setDisplayCount(prev => prev + 12);
+                        setIsLoadingMore(false);
+                    }, 500); // Small fake delay for UX feedback
+                  }}
+                />
+            )}
           </div>
 
-          <AlphaFeed />
+          <AlphaFeed markets={markets} />
         </div>
       </main>
     );

@@ -17,7 +17,14 @@ const CreateMarketForm = () => {
     // Form State matching contract arguments
     const [question, setQuestion] = useState('');
     const [description, setDescription] = useState('');
-    const [deadline, setDeadline] = useState('');
+    
+    // Default deadline: 24 hours from now
+    const [deadline, setDeadline] = useState(() => {
+        const d = new Date();
+        d.setHours(d.getHours() + 24);
+        return d.toISOString().slice(0, 16); // Format: YYYY-MM-DDTHH:mm
+    });
+
     const [options, setOptions] = useState<string[]>(['YES', 'NO']);
     const [tags, setTags] = useState<string[]>([]);
     
@@ -114,6 +121,9 @@ const CreateMarketForm = () => {
         });
     }
 
+
+    const minDate = new Date().toISOString().slice(0, 16);
+    const isPastDeadline = deadline ? new Date(deadline).getTime() < Date.now() : false;
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -218,12 +228,16 @@ const CreateMarketForm = () => {
 
                     {/* DEADLINE */}
                     <div>
-                        <label className="text-xs text-gray-500 mb-2 block uppercase tracking-widest">[05] DEADLINE_TIMESTAMP (U64)</label>
+                        <div className="flex justify-between items-center mb-2">
+                             <label className="text-xs text-gray-500 block uppercase tracking-widest">[05] DEADLINE_TIMESTAMP (U64)</label>
+                             {isPastDeadline && <span className="text-xs text-red-500 font-bold bg-red-900/20 px-2 py-0.5 border border-red-500/50">INVALID: DATE IN PAST</span>}
+                        </div>
                         <input 
                             type="datetime-local" 
                             value={deadline}
+                            min={minDate}
                             onChange={(e) => setDeadline(e.target.value)}
-                            className="w-full bg-[#0F1016] border border-white/20 p-4 text-sm text-white outline-none focus:border-[#FF6B00] font-mono" 
+                            className={`w-full bg-[#0F1016] border p-4 text-sm text-white outline-none font-mono transition-colors ${isPastDeadline ? 'border-red-500 focus:border-red-500' : 'border-white/20 focus:border-[#FF6B00]'}`} 
                         />
                     </div>
                 </div>
@@ -233,7 +247,12 @@ const CreateMarketForm = () => {
                     <div className="space-y-4 font-mono text-xs">
                         <div className="text-gray-500 border-b border-white/10 pb-2">PRE-FLIGHT CHECKLIST</div>
                         <p className="flex justify-between"><span>CONTRACT_COMPILE:</span> <span className="text-green-500">READY</span></p>
-                        <p className="flex justify-between"><span>FIELDS_VALIDATION:</span> <span className={question && deadline && options.length >= 2 ? "text-green-500" : "text-red-500"}>{question && deadline && options.length >= 2 ? "PASS" : "FAIL"}</span></p>
+                        <p className="flex justify-between">
+                            <span>FIELDS_VALIDATION:</span> 
+                            <span className={question && deadline && !isPastDeadline && options.length >= 2 ? "text-green-500" : "text-red-500"}>
+                                {question && deadline && !isPastDeadline && options.length >= 2 ? "PASS" : "FAIL"}
+                            </span>
+                        </p>
                         <p className="flex justify-between"><span>GAS_ESTIMATE:</span> <span className="text-white">0.005 SUI</span></p>
                     </div>
                     
@@ -248,8 +267,8 @@ const CreateMarketForm = () => {
                             onMouseLeave={endPress}
                             onTouchStart={startPress}
                             onTouchEnd={endPress}
-                            disabled={isDeploying || !question || !deadline}
-                            className={`w-full h-20 bg-[#151515] border border-[#FF6B00]/30 relative overflow-hidden group select-none transition-transform ${(!question || !deadline) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[0.99]'}`}
+                            disabled={isDeploying || !question || !deadline || isPastDeadline}
+                            className={`w-full h-20 bg-[#151515] border border-[#FF6B00]/30 relative overflow-hidden group select-none transition-transform ${(!question || !deadline || isPastDeadline) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[0.99]'}`}
                         >
                             {/* Hazard Background */}
                             <div className="absolute inset-0 opacity-10 hazard-stripe"></div>
