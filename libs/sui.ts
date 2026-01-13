@@ -33,7 +33,9 @@ export const SUI_TOKEN = {
 
 export const formatSUI = (amount: bigint | number, decimals: number = 9): string => {
   const value = typeof amount === "bigint" ? Number(amount) : amount;
-  return (value / Math.pow(10, decimals)).toFixed(4);
+  const sui = value / Math.pow(10, decimals);
+  // Use Math.floor to prevent showing more than actual balance
+  return (Math.floor(sui * 10000) / 10000).toString();
 };
 
 export const getTxExplorerUrl = (txHash: string, network: string = "testnet"): string => {

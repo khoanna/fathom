@@ -16,9 +16,8 @@ module contracts::market {
     const ENoPredictions: u64 = 6;
     const ENoRewards: u64 = 7;
     const EInvalidOwnership: u64 = 8;
-    const EMarketNotExpired: u64 = 9;
-    const ERefundPeriodNotReached: u64 = 10;
-    const EAlreadyRefunded: u64 = 11;
+    const ERefundPeriodNotReached: u64 = 9;
+    const EAlreadyRefunded: u64 = 10;
 
     // Refund grace period: 7 days in milliseconds
     const REFUND_GRACE_PERIOD: u64 = 604800000;
@@ -27,8 +26,9 @@ module contracts::market {
         id: UID
     }
 
-    public struct Prediction has key, store {
+    public struct Prediction has key {
         id: UID,
+        market_id: ID,
         owner: address,
         amount: u64,
         encrypted_option: String, 
@@ -40,11 +40,12 @@ module contracts::market {
         id: UID,
         admin_id: address,
         question: String,
+        tags: vector<String>,
         options: vector<String>,
         description: String,
         deadline: u64,
         participants: vector<address>,
-        predictions: Table<address, vector<Prediction>>,
+        predictions: Table<address, vector<ID>>,
         vault: balance::Balance<SUI>,
         // Whether the market has been settled
         is_settled: bool,
@@ -63,16 +64,17 @@ module contracts::market {
         init(ctx);
     }
 
-    entry fun create_market(question: String, options: vector<String>, description: String, deadline: u64, _: &AdminCap, ctx: &mut TxContext) {
+    entry fun create_market(question: String, options: vector<String>, tags: vector<String>, description: String, deadline: u64, _: &AdminCap, ctx: &mut TxContext) {
         let market = PredictionMarket {
             id: object::new(ctx),
             admin_id: tx_context::sender(ctx),
             question,
             options,
+            tags,
             description,
             deadline,
             participants: vector::empty<address>(),
-            predictions: table::new<address, vector<Prediction>>(ctx),
+            predictions: table::new<address, vector<ID>>(ctx),
             is_settled: false,
             winning_option: string::utf8(b""),
             vault: balance::zero<SUI>(),
@@ -94,8 +96,12 @@ module contracts::market {
         let paid_balance = coin::into_balance(paid_coin);
         balance::join(&mut market.vault, paid_balance);
 
+        let prediction_uid = object::new(ctx);
+        let prediction_id = object::uid_to_inner(&prediction_uid);
+        
         let prediction = Prediction {
-            id: object::new(ctx),
+            id: prediction_uid,
+            market_id: object::id(market),
             owner: sender,
             amount: amount,
             encrypted_option: option, 
@@ -103,121 +109,95 @@ module contracts::market {
             refunded: false,
         };
 
+        // Share the prediction object so it can be referenced for seal_approve
+        transfer::share_object(prediction);
+
+        // Store the prediction ID in the market's table
         if (table::contains(&market.predictions, sender)) {
-            let user_preds = table::borrow_mut(&mut market.predictions, sender);
-            vector::push_back(user_preds, prediction);
+            let user_pred_ids = table::borrow_mut(&mut market.predictions, sender);
+            vector::push_back(user_pred_ids, prediction_id);
         } else {
             vector::push_back(&mut market.participants, sender);
-            let mut new_vec = vector::empty<Prediction>();
-            vector::push_back(&mut new_vec, prediction);
+            let mut new_vec = vector::empty<ID>();
+            vector::push_back(&mut new_vec, prediction_id);
             table::add(&mut market.predictions, sender, new_vec);
         };
     }
 
-    entry fun settle_market(market: &mut PredictionMarket, winning_option: String, _: &AdminCap, clock: &Clock) {
+    entry fun settle_market(market: &mut PredictionMarket, winning_option: String, win_vault: u64, lose_vault: u64, _: &AdminCap) {
         assert!(!market.is_settled, EMarketSettled);
-        assert!(clock::timestamp_ms(clock) >= market.deadline, EMarketNotExpired);
-        
-        let (win_total, lose_total) = calculate_vault_totals(market, &winning_option);
         
         market.is_settled = true;
         market.winning_option = winning_option;
-        market.win_vault = win_total;
-        market.lose_vault = lose_total;
+        market.win_vault = win_vault;
+        market.lose_vault = lose_vault;
     }
 
-    fun calculate_vault_totals(market: &PredictionMarket, winning_option: &String): (u64, u64) {
-        let mut win_total = 0u64;
-        let mut lose_total = 0u64;
-        
-        let participants_len = vector::length(&market.participants);
-        let mut i = 0;
-        
-        while (i < participants_len) {
-            let user_addr = vector::borrow(&market.participants, i);
-            if (table::contains(&market.predictions, *user_addr)) {
-                let user_preds = table::borrow(&market.predictions, *user_addr);
-                let preds_len = vector::length(user_preds);
-                let mut j = 0;
-                
-                while (j < preds_len) {
-                    let pred = vector::borrow(user_preds, j);
-                    if (&pred.encrypted_option == winning_option) {
-                        win_total = win_total + pred.amount;
-                    } else {
-                        lose_total = lose_total + pred.amount;
-                    };
-                    j = j + 1;
-                };
-            };
-            i = i + 1;
-        };
-        
-        (win_total, lose_total)
-    }
-
-    entry fun claim_refund(market: &mut PredictionMarket, clock: &Clock, ctx: &mut TxContext) {
+    entry fun claim_refund(market: &mut PredictionMarket, prediction: &mut Prediction, clock: &Clock, ctx: &mut TxContext) {
         let sender = tx_context::sender(ctx);
         
         assert!(!market.is_settled, EMarketSettled);
         assert!(clock::timestamp_ms(clock) >= market.deadline + REFUND_GRACE_PERIOD, ERefundPeriodNotReached);
         assert!(table::contains(&market.predictions, sender), ENoPredictions);
         
-        let user_preds = table::borrow_mut(&mut market.predictions, sender);
-        let len = vector::length(user_preds);
-        let mut i = 0;
-        let mut total_refund = 0u64;
+        // Verify this prediction belongs to the market
+        assert!(prediction.market_id == object::id(market), EInvalidOwnership);
         
-        while (i < len) {
-            let pred = vector::borrow_mut(user_preds, i);
-            if (!pred.refunded && !pred.claimed) {
-                total_refund = total_refund + pred.amount;
-                pred.refunded = true;
-            };
-            i = i + 1;
-        };
+        // Verify this prediction belongs to the sender
+        assert!(prediction.owner == sender, EInvalidOwnership);
         
-        assert!(total_refund > 0, EAlreadyRefunded);
+        // Verify this prediction ID is in the user's list
+        let user_pred_ids = table::borrow(&market.predictions, sender);
+        let pred_id = object::id(prediction);
+        assert!(vector::contains(user_pred_ids, &pred_id), EInvalidOwnership);
         
-        let refund_coin = coin::take(&mut market.vault, total_refund, ctx);
+        assert!(!prediction.refunded && !prediction.claimed, EAlreadyRefunded);
+        
+        let refund_amount = prediction.amount;
+        prediction.refunded = true;
+        
+        let refund_coin = coin::take(&mut market.vault, refund_amount, ctx);
         transfer::public_transfer(refund_coin, sender);
     }
 
-    entry fun claim_rewards(market: &mut PredictionMarket, decrypted_option: String ,ctx: &mut TxContext) {
+    entry fun claim_rewards(market: &mut PredictionMarket, prediction: &mut Prediction, decrypted_option: String, ctx: &mut TxContext) {
        let sender = tx_context::sender(ctx);
 
        assert!(market.is_settled, EMarketNotSettled);
        assert!(decrypted_option == market.winning_option, ENotWinningOption);
        assert!(table::contains(&market.predictions, sender), ENoPredictions);
 
-       let user_preds = table::borrow_mut(&mut market.predictions, sender);
-       let len = vector::length(user_preds);
-       let mut i = 0;
-       let mut total_payout = 0u64;
-
-       while (i < len) {
-           let pred = vector::borrow_mut(user_preds, i);
-           if (!pred.claimed && !pred.refunded && pred.encrypted_option == market.winning_option) {
-               let amount_u128 = (pred.amount as u128);
-               let total_pool_u128 = ((market.win_vault + market.lose_vault) as u128);
-               let win_vault_u128 = (market.win_vault as u128);
-               if (win_vault_u128 > 0) {
-                   let reward = (amount_u128 * total_pool_u128) / win_vault_u128;
-                   total_payout = total_payout + (reward as u64);
-               };
-               pred.claimed = true;
-           };
-           i = i + 1;
+       // Verify this prediction belongs to the market
+       assert!(prediction.market_id == object::id(market), EInvalidOwnership);
+       
+       // Verify this prediction belongs to the sender
+       assert!(prediction.owner == sender, EInvalidOwnership);
+       
+       // Verify this prediction ID is in the user's list
+       let user_pred_ids = table::borrow(&market.predictions, sender);
+       let pred_id = object::id(prediction);
+       assert!(vector::contains(user_pred_ids, &pred_id), EInvalidOwnership);
+       
+       assert!(!prediction.claimed && !prediction.refunded, ENoRewards);
+       
+       let amount_u128 = (prediction.amount as u128);
+       let total_pool_u128 = ((market.win_vault + market.lose_vault) as u128);
+       let win_vault_u128 = (market.win_vault as u128);
+       
+       assert!(win_vault_u128 > 0, ENoRewards);
+       
+       let reward = (amount_u128 * total_pool_u128) / win_vault_u128;
+       let mut payout = (reward as u64);
+       
+       let vault_value = balance::value(&market.vault);
+       if (payout > vault_value) {
+           payout = vault_value; 
        };
-
-        assert!(total_payout > 0, ENoRewards);
-        let vault_value = balance::value(&market.vault);
-        if (total_payout > vault_value) {
-            total_payout = vault_value; 
-        };
-
-        let reward_coin = coin::take(&mut market.vault, total_payout, ctx);
-        transfer::public_transfer(reward_coin, sender);
+       
+       prediction.claimed = true;
+       
+       let reward_coin = coin::take(&mut market.vault, payout, ctx);
+       transfer::public_transfer(reward_coin, sender);
     }
 
     public fun seal_approve(_id: vector<u8> ,market: &PredictionMarket, prediction: &Prediction, ctx: &TxContext) {

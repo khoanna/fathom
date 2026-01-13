@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, createContext, useContext } from "react";
+import { usePathname } from "next/navigation";
 import { SuiClientProvider, WalletProvider } from "@mysten/dapp-kit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Header } from "@/components/layout/Header";
@@ -31,6 +32,8 @@ export function useLayoutContext() {
 export function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const walrusCardRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const isAdmin = pathname?.startsWith('/admin');
 
   useInteractiveBackground(walrusCardRef);
   useMatrixRain(canvasRef);
@@ -43,11 +46,11 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
             <LayoutContext.Provider value={{ walrusCardRef }}>
               <div className="min-h-screen bg-[#05050A] text-white font-sans overflow-x-hidden selection:bg-[#4CA2FF] selection:text-[#05050A] scroll-smooth">
                 <BackgroundEffects />
-                <Header />
+                {!isAdmin && <Header />}
 
                 {children}
 
-                <Footer canvasRef={canvasRef} />
+                {!isAdmin && <Footer canvasRef={canvasRef} />}
               </div>
             </LayoutContext.Provider>
           </ToastProvider>

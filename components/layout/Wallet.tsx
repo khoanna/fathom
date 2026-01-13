@@ -33,13 +33,14 @@ export function WalletButton() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Get SUI balance
-  const { data: balance } = useSuiClientQuery(
+  const { data: balance, refetch: refetchBalance } = useSuiClientQuery(
     "getBalance",
     {
       owner: account?.address || "",
     },
     {
       enabled: !!account,
+      refetchInterval: 5000, // Refetch every 5 seconds
     }
   );
 

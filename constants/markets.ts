@@ -1,6 +1,33 @@
 import { MarketCardData } from '@/types/markets';
 
-export const CATEGORIES = ['ALL', 'CRYPTO', 'POLITICS', 'SPORTS', 'UNKNOWN'] as const;
+export const CATEGORIES = [
+  'ALL',
+  'CRYPTO',
+  'DEFI',
+  'NFT',
+  'POLITICS',
+  'ELECTIONS',
+  'GEOPOLITICS',
+  'SPORTS',
+  'ESPORTS',
+  'FINANCE',
+  'ECONOMICS',
+  'STOCKS',
+  'FOREX',
+  'TECHNOLOGY',
+  'AI',
+  'BLOCKCHAIN',
+  'SCIENCE',
+  'CLIMATE',
+  'HEALTH',
+  'ENTERTAINMENT',
+  'GAMING',
+  'BUSINESS',
+  'LEGAL',
+  'SOCIAL',
+  'METAVERSE',
+  'UNKNOWN'
+] as const;
 
 export const MARKETS_DATA: MarketCardData[] = [
   {

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef, use } from 'react';
+import React, { useRef, use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/layout/Header';
 import { BackgroundEffects } from '@/components/effects/BackgroundEffects';
@@ -8,6 +8,7 @@ import { Footer } from '@/components/sections/Footer';
 import { LiquidityChart } from '@/components/markets/LiquidityChart';
 import { BetConsole } from '@/components/markets/BetConsole';
 import { MarketTabs } from '@/components/markets/MarketTabs';
+import { useMarket, Market } from '@/hooks/useMarket';
 
 const Icons = {
   Activity: ({ className }: { className?: string }) => (
@@ -21,6 +22,19 @@ export default function MarketDetailPage({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const marketId = decodeURIComponent(id);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { fetchSingleMarket } = useMarket();
+  const [market, setMarket] = useState<Market | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadMarket = async () => {
+      setIsLoading(true);
+      const data = await fetchSingleMarket(marketId);
+      setMarket(data);
+      setIsLoading(false);
+    };
+    loadMarket();
+  }, [marketId]);
 
   return (
     <div className="min-h-screen bg-[#05050A] text-white font-sans overflow-x-hidden selection:bg-[#4CA2FF] selection:text-[#05050A] scroll-smooth">
@@ -36,6 +50,21 @@ export default function MarketDetailPage({ params }: { params: Promise<{ id: str
           <span className="text-[#CCFF00]">{marketId}</span>
         </div>
 
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-center space-y-4">
+              <div className="w-12 h-12 border-4 border-[#4CA2FF] border-t-transparent rounded-full animate-spin mx-auto"></div>
+              <p className="text-gray-500 font-mono text-sm">[ LOADING MARKET DATA... ]</p>
+            </div>
+          </div>
+        ) : !market ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-center space-y-4 glass-panel p-8 border border-red-500/30">
+              <p className="text-red-500 font-mono text-sm">[ MARKET NOT FOUND ]</p>
+              <Link href="/markets" className="text-[#4CA2FF] text-xs hover:underline">← Back to Markets</Link>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* LEFT COLUMN: THE INTEL (2/3) */}
@@ -44,17 +73,24 @@ export default function MarketDetailPage({ params }: { params: Promise<{ id: str
             {/* 1. Header: Mission Objective */}
             <div className="glass-panel p-8 border-l-4 border-l-[#4CA2FF]">
               <div className="flex flex-wrap gap-3 mb-4">
-                <span className="px-2 py-1 bg-[#4CA2FF]/10 text-[#4CA2FF] text-[10px] font-mono border border-[#4CA2FF]/30">#CRYPTO</span>
-                <span className="px-2 py-1 bg-red-500/10 text-red-400 text-[10px] font-mono border border-red-500/30">#HIGH_VOLATILITY</span>
-                <span className="ml-auto flex items-center gap-2 text-[10px] font-mono text-[#CCFF00] border border-[#CCFF00]/30 px-3 py-1 rounded-full shadow-[0_0_10px_rgba(204,255,0,0.2)]">
-                  <span className="w-1.5 h-1.5 bg-[#CCFF00] rounded-full animate-blink"></span>
-                  PYTH FEED: BTC/USD
+                {market.options.map((option, idx) => (
+                  <span key={idx} className="px-2 py-1 bg-[#4CA2FF]/10 text-[#4CA2FF] text-[10px] font-mono border border-[#4CA2FF]/30">
+                    {option}
+                  </span>
+                ))}
+                <span className={`ml-auto flex items-center gap-2 text-[10px] font-mono border px-3 py-1 rounded-full ${
+                  market.status === 'LIVE' ? 'text-green-500 border-green-500/30 bg-green-500/10' :
+                  market.status === 'AWAITING_SETTLEMENT' ? 'text-[#FF6B00] border-[#FF6B00]/30 bg-[#FF6B00]/10' :
+                  'text-gray-500 border-gray-500/30 bg-gray-500/10'
+                }`}>
+                  <span className="w-1.5 h-1.5 bg-current rounded-full animate-blink"></span>
+                  {market.status}
                 </span>
               </div>
-              <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 leading-tight">Will Bitcoin break $100k by Q1 2026?</h1>
+              <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 leading-tight">{market.title}</h1>
               <p className="text-gray-400 font-mono text-sm mt-4 max-w-2xl">
-                Prediction settles based on Pyth Network oracle data at 00:00 UTC Jan 1, 2026. 
-                Position details are encrypted and stored on Walrus until settlement.
+                Prediction market with encrypted positions stored on-chain. 
+                Total liquidity: <span className="text-[#4CA2FF] font-bold">{market.volume}</span>
               </p>
             </div>
 
@@ -82,9 +118,10 @@ export default function MarketDetailPage({ params }: { params: Promise<{ id: str
 
           {/* RIGHT COLUMN: THE ENCRYPTION CONSOLE (1/3) */}
           <div className="lg:col-span-1 relative z-50">
-            <BetConsole />
+            <BetConsole marketId={market.id} options={market.options} />
           </div>
         </div>
+        )}
       </main>
 
       <Footer canvasRef={canvasRef} />

@@ -31,7 +31,7 @@ export const Footer: React.FC<FooterProps> = ({ canvasRef }) => {
         </div>
 
         <p className="mt-16 text-gray-600 text-xs font-mono">
-          OYSTER PROTOCOL © 2024. ALL RIGHTS RESERVED.<br />
+          OYSTER PROTOCOL © 2026. ALL RIGHTS RESERVED.<br />
           BUILT ON SUI. 
         </p>
       </div>
