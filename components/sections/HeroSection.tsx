@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+
 import dynamic from 'next/dynamic';
 
 // Dynamically import the 3D scene to avoid SSR issues
@@ -41,12 +43,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ scrambledText }) => {
         </p>
 
         <div className="flex gap-4">
-          <button className="px-8 py-4 bg-[#4CA2FF] text-black font-bold font-mono uppercase tracking-wider hover:bg-white hover:scale-105 transition-all skew-x-[-10deg]">
+          <Link href="/markets" className="px-8 py-4 bg-[#4CA2FF] text-black font-bold font-mono uppercase tracking-wider hover:bg-white hover:scale-105 transition-all skew-x-[-10deg] inline-block text-center">
             <span className="block skew-x-[10deg]">Enter Markets</span>
-          </button>
-          <button className="px-8 py-4 border border-white/20 text-white font-mono uppercase tracking-wider hover:bg-white/5 transition-all skew-x-[-10deg]">
+          </Link>
+          <Link href="/docs" className="px-8 py-4 border border-white/20 text-white font-mono uppercase tracking-wider hover:bg-white/5 transition-all skew-x-[-10deg] inline-block text-center">
             <span className="block skew-x-[10deg]">Read Whitepaper</span>
-          </button>
+          </Link>
         </div>
         </div>
 
