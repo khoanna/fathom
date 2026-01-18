@@ -1,11 +1,11 @@
-export const PACKAGE_ID = "0x3df92a765be39933b723b58ccf719f14ad8741a34f36dc8b0266c3fa59303326";
+export const PACKAGE_ID = "0x9436f9efe9c241dd6246b15f6934dc80ca6c018c62108ccd79153507ef95acbf";
 
-export const ADMIN_ADDRESS = "0xf110cbc8ae625c40bb90806a3f166108f6095c1594bcc708e45e14be79396fbf";
-export const ADMIN_CAP_ID = "0x55a20ffe46cabfaa4306711682acd754d314dbda261b3a02c9024052d7b9d31a";
+export const ADMIN_ADDRESS = "0x73a507beb95ddff3b534bfc969b9ebc38dbbfa1c15fd2d5ee2863e011781520b";
+export const ADMIN_CAP_ID = "0xcf333411df13a67090c12ffa9a8a7cfff1d674dc8a9116ab33e35fb28d275531";
 export const ADIMN_CAP_TYPE = `${PACKAGE_ID}::market::AdminCap`;
 
 // Oracle constants
-export const ORACLE_ADMIN_CAP_ID = "0x90205ffd7d901a60ee5dccd967c58dc608643d1ca6a9295108d756349d0cddb3";
+export const ORACLE_ADMIN_CAP_ID = "0x6536f7d2b0c180f99a7120df845c33c504d67b81b9cd7edde7efed6e018601fa";
 export const ORACLE_MIN_BOND = 1_000_000_000; // 1 SUI in MIST
 export const ORACLE_CHALLENGE_WINDOW = 7200000; // 2 hours in milliseconds
 
