@@ -28,10 +28,22 @@ export const Header = () => {
             Markets
           </Link>
           <Link 
+            href="/oracle" 
+            className="font-mono text-sm text-gray-400 hover:text-white transition-colors uppercase tracking-wider hover:underline decoration-[#CCFF00] underline-offset-4"
+          >
+            Oracle
+          </Link>
+          <Link 
             href="/portfolio" 
             className="font-mono text-sm text-gray-400 hover:text-white transition-colors uppercase tracking-wider hover:underline decoration-[#4CA2FF] underline-offset-4"
           >
             Portfolio
+          </Link>
+          <Link 
+            href="/docs" 
+            className="font-mono text-sm text-gray-400 hover:text-white transition-colors uppercase tracking-wider hover:underline decoration-[#A78BFA] underline-offset-4"
+          >
+            Docs
           </Link>
         </nav>
 
