@@ -8,7 +8,6 @@ import { Header } from "@/components/layout/Header";
 import { BackgroundEffects } from "@/components/effects/BackgroundEffects";
 import { Footer } from "@/components/sections/Footer";
 import { useMatrixRain } from "@/hooks/useMatrixRain";
-import { useInteractiveBackground } from "@/hooks/useInteractiveBackground";
 import { ToastProvider } from "@/components/Toast/ToastProvider";
 import { networkConfig } from "@/libs/sui";
 import "@mysten/dapp-kit/dist/index.css";
@@ -16,7 +15,7 @@ import "@mysten/dapp-kit/dist/index.css";
 const queryClient = new QueryClient();
 
 interface LayoutContextType {
-  walrusCardRef: React.RefObject<HTMLDivElement | null>;
+  // Placeholder for future shared refs
 }
 
 const LayoutContext = createContext<LayoutContextType | null>(null);
@@ -31,11 +30,9 @@ export function useLayoutContext() {
 
 export function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const walrusCardRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
 
-  useInteractiveBackground(walrusCardRef);
   useMatrixRain(canvasRef);
 
   return (
@@ -43,7 +40,7 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
       <SuiClientProvider networks={networkConfig} defaultNetwork="testnet">
         <WalletProvider autoConnect>
           <ToastProvider>
-            <LayoutContext.Provider value={{ walrusCardRef }}>
+            <LayoutContext.Provider value={{}}>
               <div className="min-h-screen bg-[#05050A] text-white font-sans overflow-x-hidden selection:bg-[#4CA2FF] selection:text-[#05050A] scroll-smooth">
                 <BackgroundEffects />
                 {!isAdmin && <Header />}

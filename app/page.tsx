@@ -4,18 +4,15 @@ import React, { useRef } from 'react';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { MarketsGrid } from '@/components/sections/MarketsGrid';
 import { SealedMechanismSection } from '@/components/sections/SealedMechanismSection';
-import { DataArchitectureSection } from '@/components/sections/DataArchitectureSection';
 import { OperativeManualSection } from '@/components/sections/OperativeManualSection';
 import { useScrambleText } from '@/hooks/useScrambleText';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { useTypingEffect } from '@/hooks/useTypingEffect';
-import { useLayoutContext } from '@/components/layout/LayoutWrapper';
 
 const Home = () => {
   // Refs
   const mechanismRef = useRef<HTMLElement>(null);
-  const { walrusCardRef } = useLayoutContext();
 
   // Custom Hooks
   const scrambledText = useScrambleText("PREDICT IN THE DARK");
@@ -34,19 +31,17 @@ const Home = () => {
         <MarketsGrid timers={timers} formatTime={formatTime} />
       </div>
 
-        <SealedMechanismSection 
-          mechanismRef={mechanismRef} 
-          isActive={isActiveMechanism} 
-        />
-        
-        <DataArchitectureSection walrusCardRef={walrusCardRef} />
+      <SealedMechanismSection 
+        mechanismRef={mechanismRef} 
+        isActive={isActiveMechanism} 
+      />
 
-        <OperativeManualSection
-          openFaq={openFaq}
-          typedAnswer={typedAnswer}
-          handleFaqClick={handleFaqClick}
-        />
-      </main>
+      <OperativeManualSection
+        openFaq={openFaq}
+        typedAnswer={typedAnswer}
+        handleFaqClick={handleFaqClick}
+      />
+    </main>
   );
 };
 

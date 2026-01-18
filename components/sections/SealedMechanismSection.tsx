@@ -23,14 +23,18 @@ export const SealedMechanismSection: React.FC<SealedMechanismSectionProps> = ({
           <h2 className="text-2xl font-bold tracking-widest uppercase">The Sealed Mechanism</h2>
         </div>
 
-        <div className="relative min-h-[400px] flex items-center justify-center">
+        <div className="relative mt-8">
           <svg 
-            className="absolute top-1/2 left-0 w-full h-[200px] -translate-y-1/2 pointer-events-none" 
+            className="absolute top-0 left-0 w-full h-[100px] pointer-events-none hidden md:block" 
             preserveAspectRatio="none"
+            viewBox="0 0 1200 100"
           >
             <path 
               className={`circuit-line fill-none stroke-[#4CA2FF] stroke-2 opacity-50 drop-shadow-[0_0_8px_rgba(76,162,255,0.6)] ${isActive ? 'active' : ''}`} 
-              d="M0,100 C200,100 200,100 400,100 S600,100 800,100 S1000,100 1200,100" 
+              d="M200,48 L1000,48" 
+              strokeDasharray="800"
+              strokeDashoffset={isActive ? "0" : "800"}
+              style={{ transition: 'stroke-dashoffset 1.5s ease-out' }}
             />
           </svg>
 

@@ -36,7 +36,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ scrambledText }) => {
         
         <p className="text-xl text-gray-400 max-w-2xl font-light border-l-2 border-[#4CA2FF]/30 pl-6 mb-10">
           The first Sui-native sealed prediction market. Positions encrypted on{' '}
-          <span className="text-white font-medium">Walrus</span> until settlement. <br />
+          <span className="text-white font-medium">Seal</span> until settlement. <br />
           <span className="text-white">Zero copy-trading. Pure alpha.</span>
         </p>
 

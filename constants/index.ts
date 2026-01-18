@@ -47,21 +47,21 @@ export const MECHANISM_STEPS = [
   { 
     id: '02', 
     title: 'SEAL', 
-    desc: 'Data is hashed, salted, and compiled into an encrypted blob.', 
+    desc: 'Data is hashed, salted, and compiled into an encrypted blob for secure storage.', 
     iconPath: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', 
     color: 'text-[#CCFF00]', 
     border: 'border-[#CCFF00]', 
     delay: 'delay-300' 
   },
-  { 
-    id: '03', 
-    title: 'WALRUS', 
-    desc: 'Encrypted blobs are dispersed across the decentralized Walrus storage grid.', 
-    iconPath: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10', 
-    color: 'text-white', 
-    border: 'border-white', 
-    delay: 'delay-500' 
-  },
+  {
+    id: '03',
+    title: 'SETTLE',
+    desc: 'Smart contracts validate the outcome and decrypt positions for reward distribution.',
+    iconPath: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+    color: 'text-white',
+    border: 'border-white',
+    delay: 'delay-500'
+  }
 ] as const;
 
 export const FAQ_DATA = [
@@ -73,7 +73,7 @@ export const FAQ_DATA = [
   { 
     id: 'faq2', 
     cmd: 'run settlement_verify --how-it-works', 
-    answer: "ACCESSING WALRUS NODES... Settlement triggers the decryption key release. The smart contract validates the outcome via Oracle, then unlocks the blob for verification." 
+    answer: "INITIATING SETTLEMENT... Settlement triggers the decryption key release. The smart contract validates the outcome via Oracle, then unlocks the blob for verification." 
   },
   { 
     id: 'faq3', 
