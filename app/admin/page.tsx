@@ -6,10 +6,11 @@ import { ConnectButton } from '@mysten/dapp-kit';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import CreateMarketForm from '@/components/admin/CreateMarketForm';
 import MarketManagement from '@/components/admin/MarketManagement';
+import DisputeManagement from '@/components/admin/DisputeManagement';
 import { ADMIN_ADDRESS } from '@/constants/contract';
 
 const AdminDashboard = () => {
-  const [view, setView] = useState<'genesis' | 'judgment' | 'logs'>('genesis');
+  const [view, setView] = useState<'genesis' | 'judgment' | 'disputes' | 'logs'>('genesis');
   const currentAccount = useCurrentAccount();
   
 
@@ -157,6 +158,7 @@ const AdminDashboard = () => {
             <div className="p-8 lg:p-12 max-w-7xl mx-auto">
                 {view === 'genesis' && <CreateMarketForm />}
                 {view === 'judgment' && <MarketManagement />}
+                {view === 'disputes' && <DisputeManagement />}
                 {view === 'logs' && (
                     <div className="flex items-center justify-center h-96 text-gray-600 font-mono text-xs">
                         [ SYSTEM_LOGS_STREAM_OFFLINE ]

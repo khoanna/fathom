@@ -70,6 +70,6 @@ deps = { std = "MoveStdlib", sui = "Sui" }
 
 [env.testnet]
 chain-id = "4c78adac"
-original-published-id = "0x2c925a296804544595624688722373fb9375eade615439eab6a83cae8aa2f187"
-latest-published-id = "0x2c925a296804544595624688722373fb9375eade615439eab6a83cae8aa2f187"
+original-published-id = "0x3df92a765be39933b723b58ccf719f14ad8741a34f36dc8b0266c3fa59303326"
+latest-published-id = "0x3df92a765be39933b723b58ccf719f14ad8741a34f36dc8b0266c3fa59303326"
 published-version = "1"

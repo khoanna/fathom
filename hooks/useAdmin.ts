@@ -1,6 +1,6 @@
 import { useSignAndExecuteTransaction, useSuiClient } from '@mysten/dapp-kit';
 import { Transaction } from '@mysten/sui/transactions';
-import { PACKAGE_ID, ADMIN_CAP_ID } from '@/constants/contract';
+import { PACKAGE_ID, ADMIN_CAP_ID, CLOCK_OBJECT_ID, ORACLE_MIN_BOND } from '@/constants/contract';
 import { useContext } from 'react';
 import { ToastContext } from '@/components/Toast/ToastProvider';
 import useSeal from './useSeal';
@@ -13,11 +13,19 @@ interface CreateMarketParams {
   deadline: number; // timestamp in milliseconds
 }
 
-interface SettleMarketParams {
+
+
+interface SettleViaOracleParams {
   marketId: string;
-  winningOption: string;
+  oracleRequestId: string;
   winVault: number;
   loseVault: number;
+}
+
+interface ProposeOracleResultParams {
+  oracleRequestId: string;
+  winningOption: string;
+  bondAmount?: number; // Defaults to ORACLE_MIN_BOND (1 SUI)
 }
 
 interface Prediction {
@@ -84,49 +92,7 @@ export const useAdmin = () => {
     }
   };
 
-  const settleMarket = async (params: SettleMarketParams) => {
-    try {
-      const { marketId, winningOption, winVault, loseVault } = params;
 
-      const tx = new Transaction();
-
-      // Call settle_market function (no clock needed - early settlement allowed)
-      tx.moveCall({
-        target: `${PACKAGE_ID}::market::settle_market`,
-        arguments: [
-          tx.object(marketId),
-          tx.pure.string(winningOption),
-          tx.pure.u64(winVault),
-          tx.pure.u64(loseVault),
-          tx.object(ADMIN_CAP_ID),
-        ],
-      });
-
-      return new Promise((resolve, reject) => {
-        signAndExecute(
-          {
-            transaction: tx,
-          },
-          {
-            onSuccess: (result) => {
-              console.log('Market settled successfully:', result);
-              addToast('Market settled successfully!', 'success');
-              resolve(result);
-            },
-            onError: (error) => {
-              console.error('Failed to settle market:', error);
-              addToast(`Failed to settle market: ${error.message}`, 'error');
-              reject(error);
-            },
-          }
-        );
-      });
-    } catch (error) {
-      console.error('Error settling market:', error);
-      addToast('Error settling market', 'error');
-      throw error;
-    }
-  };
 
   const fetchMarkets = async () => {
     try {
@@ -291,11 +257,105 @@ export const useAdmin = () => {
     return { winVault, loseVault };
   };
 
+
+
   /**
-   * Settle market early by decrypting all predictions and calculating vaults
+   * Propose a result to the oracle (anyone can call with bond)
    */
-  const settleMarketEarly = async (
+  const proposeOracleResult = async (params: ProposeOracleResultParams) => {
+    try {
+      const { oracleRequestId, winningOption, bondAmount = ORACLE_MIN_BOND } = params;
+
+      const tx = new Transaction();
+
+      // Split coin for bond
+      const [bondCoin] = tx.splitCoins(tx.gas, [tx.pure.u64(bondAmount)]);
+
+      tx.moveCall({
+        target: `${PACKAGE_ID}::oracle::propose_result`,
+        arguments: [
+          tx.object(oracleRequestId),
+          tx.pure.string(winningOption),
+          bondCoin,
+          tx.object(CLOCK_OBJECT_ID),
+        ],
+      });
+
+      return new Promise((resolve, reject) => {
+        signAndExecute(
+          { transaction: tx },
+          {
+            onSuccess: (result) => {
+              console.log('Oracle proposal submitted:', result);
+              addToast('Oracle proposal submitted successfully!', 'success');
+              resolve(result);
+            },
+            onError: (error) => {
+              console.error('Failed to submit oracle proposal:', error);
+              addToast(`Failed to propose: ${error.message}`, 'error');
+              reject(error);
+            },
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Error proposing oracle result:', error);
+      addToast('Error proposing oracle result', 'error');
+      throw error;
+    }
+  };
+
+  /**
+   * Settle market via oracle (admin only, after challenge period)
+   */
+  const settleViaOracle = async (params: SettleViaOracleParams) => {
+    try {
+      const { marketId, oracleRequestId, winVault, loseVault } = params;
+
+      const tx = new Transaction();
+
+      tx.moveCall({
+        target: `${PACKAGE_ID}::market::settle_via_oracle`,
+        arguments: [
+          tx.object(marketId),
+          tx.object(oracleRequestId),
+          tx.pure.u64(winVault),
+          tx.pure.u64(loseVault),
+          tx.object(CLOCK_OBJECT_ID),
+          tx.object(ADMIN_CAP_ID),
+        ],
+      });
+
+      return new Promise((resolve, reject) => {
+        signAndExecute(
+          { transaction: tx },
+          {
+            onSuccess: (result) => {
+              console.log('Market settled via oracle:', result);
+              addToast('Market settled via oracle successfully!', 'success');
+              resolve(result);
+            },
+            onError: (error) => {
+              console.error('Failed to settle via oracle:', error);
+              addToast(`Failed to settle via oracle: ${error.message}`, 'error');
+              reject(error);
+            },
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Error settling via oracle:', error);
+      addToast('Error settling via oracle', 'error');
+      throw error;
+    }
+  };
+
+  /**
+   * Full oracle settlement flow: decrypt predictions, calculate vaults, settle via oracle
+   */
+  const settleViaOracleWithDecryption = async (
     marketId: string,
+    oracleRequestId: string,
     winningOption: string,
     onProgress?: (current: number, total: number, status: string) => void
   ) => {
@@ -339,29 +399,27 @@ export const useAdmin = () => {
       
       console.log('Vault calculation:', { winVault, loseVault });
       
-      // 4. Settle market
-      onProgress?.(predictions.length, predictions.length, 'Settling market...');
-      await settleMarket({
+      // 4. Settle via oracle
+      onProgress?.(predictions.length, predictions.length, 'Settling market via oracle...');
+      await settleViaOracle({
         marketId,
-        winningOption,
+        oracleRequestId,
         winVault,
         loseVault,
       });
       
       return { winVault, loseVault, totalPredictions: predictions.length };
     } catch (error) {
-      console.error('Error settling market early:', error);
+      console.error('Error settling via oracle with decryption:', error);
       throw error;
     }
   };
 
   return {
     createMarket,
-    settleMarket,
-    fetchMarkets,
-    fetchMarketPredictions,
-    decryptPrediction,
-    calculateVaults,
-    settleMarketEarly,
+    // Oracle functions
+    proposeOracleResult,
+    settleViaOracle,
+    settleViaOracleWithDecryption,
   };
 };

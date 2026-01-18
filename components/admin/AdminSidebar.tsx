@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminIcons } from './AdminIcons';
 
-type ViewType = 'genesis' | 'judgment' | 'logs';
+type ViewType = 'genesis' | 'judgment' | 'disputes' | 'logs';
 
 interface AdminSidebarProps {
   currentView: ViewType;
@@ -12,6 +12,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentView, onViewChange }
   const menuItems = [
     { id: 'genesis', label: 'GENESIS CONSOLE', icon: AdminIcons.FilePlus },
     { id: 'judgment', label: 'JUDGMENT TABLE', icon: AdminIcons.Gavel },
+    { id: 'disputes', label: 'DISPUTE RESOLUTION', icon: AdminIcons.ShieldAlert },
   ];
 
   return (

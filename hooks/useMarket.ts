@@ -1,5 +1,5 @@
 import { useSuiClient } from '@mysten/dapp-kit';
-import { PACKAGE_ID, ADMIN_ADDRESS } from '@/constants/contract';
+import { PACKAGE_ID, ADMIN_ADDRESS, ORACLE_CHALLENGE_WINDOW } from '@/constants/contract';
 import { useQuery } from '@tanstack/react-query';
 import { SuiObjectData, SuiTransactionBlockResponse } from '@mysten/sui/client';
 
@@ -13,6 +13,8 @@ export interface Market {
   blobId: string; // Placeholder or parsed from description
   participants: string[];
   predictionsTableId: string;
+  // Oracle fields
+  oracleRequestId: string | null;
 }
 
 export interface Bet {
@@ -59,6 +61,21 @@ export const useMarket = () => {
       // Extract participants and predictions table ID
       const participants = fields.participants || [];
       const predictionsTableId = fields.predictions?.fields?.id?.id;
+      
+      // Extract oracle request ID if present - handle multiple Option<ID> formats
+      let oracleRequestId: string | null = null;
+      const oracleField = fields.oracle_request_id;
+      if (oracleField) {
+        // Try different Option serialization formats
+        if (oracleField.fields?.vec?.[0]) {
+          oracleRequestId = oracleField.fields.vec[0];
+        } else if (oracleField.vec?.[0]) {
+          oracleRequestId = oracleField.vec[0];
+        } else if (typeof oracleField === 'string') {
+          oracleRequestId = oracleField;
+        }
+      }
+      console.log('Parsed oracle_request_id:', oracleRequestId, 'from field:', oracleField);
 
       return {
         id: fields.id.id,
@@ -70,6 +87,7 @@ export const useMarket = () => {
         blobId: 'wal_demo',
         participants,
         predictionsTableId,
+        oracleRequestId,
       };
     } catch (error) {
       console.error('Error fetching single market:', error);
@@ -152,6 +170,21 @@ export const useMarket = () => {
         // Extract participants and predictions table ID
         const participants = fields.participants || [];
         const predictionsTableId = fields.predictions?.fields?.id?.id;
+        
+        // Extract oracle request ID if present - handle multiple Option<ID> formats
+        let oracleRequestId: string | null = null;
+        const oracleField = fields.oracle_request_id;
+        if (oracleField) {
+          // Try different Option serialization formats
+          if (oracleField.fields?.vec?.[0]) {
+            oracleRequestId = oracleField.fields.vec[0];
+          } else if (oracleField.vec?.[0]) {
+            oracleRequestId = oracleField.vec[0];
+          } else if (typeof oracleField === 'string') {
+            oracleRequestId = oracleField;
+          }
+        }
+        console.log('[Market Query] oracle_request_id:', oracleRequestId, 'raw field:', JSON.stringify(oracleField));
 
         return {
           id: fields.id.id,
@@ -163,6 +196,7 @@ export const useMarket = () => {
           blobId: 'wal_demo', 
           participants,
           predictionsTableId,
+          oracleRequestId,
         };
       });
       
@@ -338,6 +372,11 @@ export const useMarket = () => {
         order: 'descending'
       });
 
+      if (!txs || !txs.data) {
+        console.log('No transaction data returned');
+        return [];
+      }
+
       const bets: Bet[] = [];
 
       txs.data.forEach((tx) => {
@@ -353,19 +392,18 @@ export const useMarket = () => {
                       const inputs = tx.transaction?.data.sender ? 
                                     (tx.transaction?.data.transaction as any).inputs : [];
                       
-                      const resolveInput = (index: number) => {
-                        const arg = moveCall.arguments[index];
-                        if (arg.Input !== undefined) return inputs[arg.Input]?.value;
-                        return null;
+                      const resolveInput = (argIndex: number) => {
+                          const argRef = moveCall.arguments[argIndex];
+                          // Attempt to find the value from inputs array
+                          if (typeof argRef === 'object' && 'Input' in argRef) {
+                              const inputIndex = argRef.Input;
+                              const inputObj = inputs[inputIndex];
+                              if (inputObj?.value) return inputObj.value;
+                              if (inputObj?.objectId) return inputObj.objectId;
+                          }
+                          return null;
                       };
 
-                      // Market is arg 0
-                      // But arg 0 is an object reference, not a direct value in inputs usually if it's shared?
-                      // Wait, inputs array contains the OBJECT ID if it's an object input. 
-                      // Let's rely on `resolveInput` which indexes into `inputs`. 
-                      // If it's a shared object, `inputs[i].objectId`?
-                      // Standard input format: { type: 'sharedObject', objectId: ... } or { type: 'pure', value: ... }
-                      
                       // We need to robustly extract Market ID.
                       const marketArgIndex = moveCall.arguments[0]?.Input;
                       let marketId = 'Unknown';
@@ -399,6 +437,71 @@ export const useMarket = () => {
     }
   };
 
+  // Oracle status interface
+  interface OracleStatus {
+    id: string;
+    marketId: string;
+    isSettled: boolean;
+    proposedWinningOption: string | null;
+    proposer: string | null;
+    proposalTime: number;
+    isDisputed: boolean;
+    disputer: string | null;
+    challengeEndTime: number; // proposalTime + CHALLENGE_WINDOW
+    isReadyToSettle: boolean; // challenge period over and not disputed
+  }
+
+  const fetchOracleStatus = async (oracleRequestId: string): Promise<OracleStatus | null> => {
+    try {
+      const obj = await client.getObject({
+        id: oracleRequestId,
+        options: {
+          showContent: true,
+        },
+      });
+
+      const content = obj.data?.content as any;
+      if (!content || content.type !== `${PACKAGE_ID}::oracle::OracleRequest`) return null;
+
+      const fields = content.fields;
+      const proposalTime = Number(fields.proposal_time || 0);
+      const challengeEndTime = proposalTime > 0 ? proposalTime + ORACLE_CHALLENGE_WINDOW : 0;
+      const now = Date.now();
+
+      // Helper to extract Option<T> value - Sui can serialize as either {vec: [value]} or just the value
+      const extractOption = (field: any): string | null => {
+        if (!field) return null;
+        // Handle {fields: {vec: [value]}} format
+        if (field.fields?.vec?.[0] !== undefined) return field.fields.vec[0];
+        // Handle {vec: [value]} format
+        if (field.vec?.[0] !== undefined) return field.vec[0];
+        // Handle direct value
+        if (typeof field === 'string') return field;
+        return null;
+      };
+
+      // Check if there's an active proposal (proposal_time > 0 means someone proposed)
+      const hasProposal = proposalTime > 0;
+
+      return {
+        id: fields.id.id,
+        marketId: fields.market_id,
+        isSettled: fields.is_settled,
+        proposedWinningOption: extractOption(fields.proposed_winning_option),
+        proposer: extractOption(fields.proposer),
+        proposalTime,
+        isDisputed: fields.is_disputed,
+        disputer: extractOption(fields.disputer),
+        challengeEndTime,
+        // Ready to settle: has proposal, not disputed, challenge period over
+        isReadyToSettle: hasProposal && !fields.is_settled && !fields.is_disputed && now >= challengeEndTime,
+      };
+    } catch (error) {
+      console.error('Error fetching oracle status:', error);
+      return null;
+    }
+  };
+
   return {
     markets: markets || [],
     isLoading,
@@ -406,5 +509,6 @@ export const useMarket = () => {
     fetchSingleMarket,
     fetchMarketBets,
     fetchGlobalBets,
+    fetchOracleStatus,
   };
 };

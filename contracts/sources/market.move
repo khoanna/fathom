@@ -7,6 +7,8 @@ module contracts::market {
     use sui::table::{Self, Table};
     use sui::coin::{Self, Coin};
     use sui::clock::{Self, Clock};
+    use std::option::{Self, Option};
+    use contracts::oracle::{Self, OracleRequest};
 
     const EMarketSettled: u64 = 1;
     const EMarketExpired: u64 = 2;
@@ -18,6 +20,7 @@ module contracts::market {
     const EInvalidOwnership: u64 = 8;
     const ERefundPeriodNotReached: u64 = 9;
     const EAlreadyRefunded: u64 = 10;
+    const EOracleMarketMismatch: u64 = 11;
 
     // Refund grace period: 7 days in milliseconds
     const REFUND_GRACE_PERIOD: u64 = 604800000;
@@ -39,6 +42,7 @@ module contracts::market {
     public struct PredictionMarket has key {
         id: UID,
         admin_id: address,
+        oracle_request_id: Option<ID>, // Oracle Request ID for decentralized settlement
         question: String,
         tags: vector<String>,
         options: vector<String>,
@@ -65,9 +69,19 @@ module contracts::market {
     }
 
     entry fun create_market(question: String, options: vector<String>, tags: vector<String>, description: String, deadline: u64, _: &AdminCap, ctx: &mut TxContext) {
+        // Create market UID first to get the ID
+        let market_uid = object::new(ctx);
+        let market_id = object::uid_to_inner(&market_uid);
+        
+        // Create Oracle Request linked to this market
+        let oracle_req = oracle::new_request(market_id, ctx);
+        let oracle_id = object::id(&oracle_req);
+        transfer::public_share_object(oracle_req); // Make it public shared object
+        
         let market = PredictionMarket {
-            id: object::new(ctx),
+            id: market_uid,
             admin_id: tx_context::sender(ctx),
+            oracle_request_id: option::some(oracle_id),
             question,
             options,
             tags,
@@ -124,11 +138,35 @@ module contracts::market {
         };
     }
 
-    entry fun settle_market(market: &mut PredictionMarket, winning_option: String, win_vault: u64, lose_vault: u64, _: &AdminCap) {
+
+
+    /// Settle market via Optimistic Oracle (decentralized settlement)
+    /// Admin must call this AFTER oracle challenge period has passed
+    /// Admin provides win_vault and lose_vault after decrypting predictions off-chain
+    entry fun settle_via_oracle(
+        market: &mut PredictionMarket, 
+        oracle_req: &mut OracleRequest,
+        win_vault: u64,
+        lose_vault: u64, 
+        clock: &Clock,
+        _: &AdminCap,
+        ctx: &mut TxContext
+    ) {
         assert!(!market.is_settled, EMarketSettled);
         
+        // Ensure this is the correct Oracle for this Market
+        assert!(
+            option::is_some(&market.oracle_request_id) && 
+            object::id(oracle_req) == *option::borrow(&market.oracle_request_id), 
+            EOracleMarketMismatch
+        );
+
+        // Get winning option from Oracle (will fail if challenge period not over or disputed)
+        let winning_opt = oracle::get_winning_option(oracle_req, clock, ctx);
+
+        // Update Market with oracle's winning option and admin-calculated vaults
         market.is_settled = true;
-        market.winning_option = winning_option;
+        market.winning_option = winning_opt;
         market.win_vault = win_vault;
         market.lose_vault = lose_vault;
     }
